@@ -1,0 +1,1 @@
+TextData in "inifront.txt"

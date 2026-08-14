@@ -1,0 +1,1 @@
+python ../python/build.py ../front/inifront.txt
