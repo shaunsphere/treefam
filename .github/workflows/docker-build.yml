@@ -1,4 +1,4 @@
-name: Build TreeFam Docker Images
+name: Build and Publish TreeFam Docker Images
 
 on:
   push:
@@ -17,10 +17,14 @@ on:
           - http
           - tcp
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
 
   build-http:
-    name: Build HTTP Image
+    name: Build and Publish HTTP Image
     if: |
       github.event_name == 'push' ||
       github.event.inputs.build_target == 'all' ||
@@ -33,20 +37,28 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build HTTP image
         run: |
           docker build \
             -f docker/Dockerfile.http \
-            -t treefam-http:latest \
+            -t ghcr.io/${{ github.repository_owner }}/treefam-http:latest \
             .
 
-      - name: Show HTTP image
+      - name: Push HTTP image
         run: |
-          docker images | grep treefam-http
+          docker push \
+            ghcr.io/${{ github.repository_owner }}/treefam-http:latest
 
 
   build-tcp:
-    name: Build TCP Image
+    name: Build and Publish TCP Image
     if: |
       github.event_name == 'push' ||
       github.event.inputs.build_target == 'all' ||
@@ -59,13 +71,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build TCP image
         run: |
           docker build \
             -f docker/Dockerfile.tcp \
-            -t treefam-tcp:latest \
+            -t ghcr.io/${{ github.repository_owner }}/treefam-tcp:latest \
             .
 
-      - name: Show TCP image
+      - name: Push TCP image
         run: |
-          docker images | grep treefam-tcp
+          docker push \
+            ghcr.io/${{ github.repository_owner }}/treefam-tcp:latest
