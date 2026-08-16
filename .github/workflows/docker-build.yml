@@ -27,8 +27,8 @@ jobs:
     name: Build and Publish HTTP Image
     if: |
       github.event_name == 'push' ||
-      github.event.inputs.build_target == 'all' ||
-      github.event.inputs.build_target == 'http'
+      inputs.build_target == 'all' ||
+      inputs.build_target == 'http'
 
     runs-on: ubuntu-latest
 
@@ -44,25 +44,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set image tags
+        run: |
+          echo "IMAGE=ghcr.io/${{ github.repository_owner }}/treefam-http" >> $GITHUB_ENV
+          echo "TAG=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
       - name: Build HTTP image
         run: |
           docker build \
             -f docker/Dockerfile.http \
-            -t ghcr.io/${{ github.repository_owner }}/treefam-http:latest \
+            -t $IMAGE:latest \
+            -t $IMAGE:$TAG \
             .
 
       - name: Push HTTP image
         run: |
-          docker push \
-            ghcr.io/${{ github.repository_owner }}/treefam-http:latest
+          docker push $IMAGE:latest
+          docker push $IMAGE:$TAG
 
 
   build-tcp:
     name: Build and Publish TCP Image
     if: |
       github.event_name == 'push' ||
-      github.event.inputs.build_target == 'all' ||
-      github.event.inputs.build_target == 'tcp'
+      inputs.build_target == 'all' ||
+      inputs.build_target == 'tcp'
 
     runs-on: ubuntu-latest
 
@@ -78,14 +84,20 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Set image tags
+        run: |
+          echo "IMAGE=ghcr.io/${{ github.repository_owner }}/treefam-tcp" >> $GITHUB_ENV
+          echo "TAG=${GITHUB_SHA::7}" >> $GITHUB_ENV
+
       - name: Build TCP image
         run: |
           docker build \
             -f docker/Dockerfile.tcp \
-            -t ghcr.io/${{ github.repository_owner }}/treefam-tcp:latest \
+            -t $IMAGE:latest \
+            -t $IMAGE:$TAG \
             .
 
       - name: Push TCP image
         run: |
-          docker push \
-            ghcr.io/${{ github.repository_owner }}/treefam-tcp:latest
+          docker push $IMAGE:latest
+          docker push $IMAGE:$TAG
