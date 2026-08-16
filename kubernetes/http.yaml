@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: treefam-http
+  namespace: treefam
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: treefam-http
+  template:
+    metadata:
+      labels:
+        app: treefam-http
+    spec:
+      containers:
+        - name: treefam-http
+          image: ghcr.io/shaunsphere/treefam-http:a89ddf0
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: treefam-http
+  namespace: treefam
+spec:
+  selector:
+    app: treefam-http
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
+  type: ClusterIP
