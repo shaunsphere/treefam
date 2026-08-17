@@ -101,3 +101,51 @@ jobs:
         run: |
           docker push $IMAGE:latest
           docker push $IMAGE:$TAG
+  deploy:
+    name: Deploy to K3s
+    needs:
+      - build-http
+      - build-tcp
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          ssh-keyscan -H 100.124.232.83 >> ~/.ssh/known_hosts
+
+      - name: Deploy to K3s
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          ssh shaun@100.124.232.83 << EOF
+            set -e
+
+            cd ~/treefam/terraform
+
+            terraform apply \
+              -auto-approve \
+              -var="image_tag=${IMAGE_TAG:0:7}"
+
+            kubectl rollout status deployment/treefam-http \
+              -n treefam \
+              --timeout=120s
+
+            kubectl rollout status deployment/treefam-tcp \
+              -n treefam \
+              --timeout=120s
+
+            kubectl get pods -n treefam
+          EOF
